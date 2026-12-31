@@ -49,6 +49,30 @@ pub static INFO_O_14: Icon = Icon {
     body: r#"<g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="5.5"/><path d="M7 6.5L7 9.5"/><circle cx="7" cy="4.5" r="0.5" fill="currentColor" stroke="none"/></g>"#,
 };
 
+pub static FILE_O_14: Icon = Icon {
+    name: "tiles-file-14",
+    view: 14.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5A1 1 0 0 1 4 1.5L8 1.5L11 4.5L11 11.5A1 1 0 0 1 10 12.5L4 12.5A1 1 0 0 1 3 11.5Z"/><path d="M8 1.5L8 4.5L11 4.5"/></g>"#,
+};
+
+pub static SEARCH_O_14: Icon = Icon {
+    name: "tiles-search-14",
+    view: 14.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="4"/><path d="M9 9L12 12"/></g>"#,
+};
+
+pub static PENCIL_O_14: Icon = Icon {
+    name: "tiles-pencil-14",
+    view: 14.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.25 2.25L11.75 4.75L5 11.5L2 12L2.5 9Z"/><path d="M7.75 3.75L10.25 6.25"/></g>"#,
+};
+
+pub static TOOL_O_14: Icon = Icon {
+    name: "tiles-tool-14",
+    view: 14.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1.5L12 4.25L12 9.75L7 12.5L2 9.75L2 4.25Z"/><path d="M2 4.25L7 7L12 4.25"/><path d="M7 7L7 12.5"/></g>"#,
+};
+
 pub(super) static RUN_RING: Icon = Icon {
     name: "tiles-pip-running-ring",
     view: 8.0,

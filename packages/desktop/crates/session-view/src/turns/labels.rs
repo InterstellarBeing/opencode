@@ -17,7 +17,7 @@
 use opencode_ui::inline::InlineSwap;
 use opencode_ui::roll::SLIDE;
 use opencode_ui::virtual_key::{with_prefixed_key, with_stack_key_parts};
-use rune::{Edge, Effect, El, Reveal, SpringPair, Transition, row, text};
+use rune::{Edge, Effect, El, Reveal, SpringPair, Transition, icon, row, text};
 
 use super::Step;
 use crate::TimelineHost;
@@ -39,6 +39,23 @@ const TAIL_FEATHER: f32 = 16.0;
 /// Fallback trailing linear fade when even the single first item of a summary (e.g. a very long
 /// edited filename in a narrow split column) exceeds the trigger width (`1.5 em` at 13 pt `UI`).
 const OVERFLOW_FADE: f32 = 19.5;
+/// The leading glyph that marks an activity label as something the agent did, and its gap.
+const ACTION_ICON: f32 = 14.0;
+const ACTION_ICON_GAP: f32 = 6.0;
+
+/// The glyph for the label's leading car, so it names the same action as the first verb.
+fn action_glyph(a: &activity::Activity) -> &'static rune::Icon {
+    use crate::activity::tiles::{FILE_O_14, PENCIL_O_14, PROMPT_O_14, SEARCH_O_14, TOOL_O_14};
+    let Some(car) = a.cars.first() else { return &TOOL_O_14 };
+    match car.id {
+        "edit" => &PENCIL_O_14,
+        "explore" if car.clauses.first().is_some_and(|c| matches!(c.id.as_ref(), "search" | "web-search")) => &SEARCH_O_14,
+        "explore" => &FILE_O_14,
+        "tool" => &TOOL_O_14,
+        _ => &PROMPT_O_14,
+    }
+}
+
 fn fit_track<'a, S: TimelineHost>(
     s: &S,
     session: &str,
@@ -95,12 +112,12 @@ fn render_clause(
                     text(num_str).key(k)
                 })
                 .font(UI.features("\"tnum\""))
-                .color(p.text)
+                .color(p.muted)
                 .transition(Transition::none())
                 .child_exit(Transition::none())
             } else {
                 with_stack_key_parts(&["odo-", group_key, "-", c.id.as_ref()], |k| {
-                    crate::odometer::odometer(k, num_str.to_owned(), count as f64, UI, p.text)
+                    crate::odometer::odometer(k, num_str.to_owned(), count as f64, UI, p.muted)
                 })
             };
             (Some(num), &c.text[num_end..])
@@ -117,7 +134,7 @@ fn render_clause(
     }
 
     if comma {
-        r = r.child(text(", ").key("comma").font(UI).color(p.text));
+        r = r.child(text(", ").key("comma").font(UI).color(p.muted));
     }
     if let Some(num) = count_el {
         r = r.child(num);
@@ -128,12 +145,12 @@ fn render_clause(
                 text(noun_text).key(k)
             })
             .font(UI)
-            .color(p.text)
+            .color(p.muted)
             .transition(Transition::none())
             .child_exit(Transition::none())
         } else {
             with_stack_key_parts(&["noun-", group_key, "-", c.id.as_ref()], |k| {
-                InlineSwap::new(k, noun_text, UI, p.text)
+                InlineSwap::new(k, noun_text, UI, p.muted)
                     .extend(true)
                     .build()
             })
@@ -353,13 +370,22 @@ pub(super) fn activity_words<S: TimelineHost>(
     // which started at `None` on every newly mounted row and forced `settle_layout_reads` to
     // discard Pass 1 and run a full second view/commit/text pass on every tab switch and scroll.
     let label = failed.then(|| crate::activity::script_notice::outcome_label(opencode_kit::model::Outcome::Error));
-    let reserved = label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
+    let reserved = ACTION_ICON + ACTION_ICON_GAP
+        + label.as_deref().map_or(0.0, |t| crate::activity::tag_width(t) + 6.0);
     let fit = fit_track(s, session, a, reserved, activity_hash);
     let words = build_activity_words(p, key, a, &fit, animate, seen_before);
-    match label {
-        Some(t) => row().shrink().min_w(0.0).center_y().gap(6.0).child(words).child(crate::activity::tag(p, &t, true)),
-        None => words,
-    }
+    let glyph = icon(action_glyph(a), ACTION_ICON)
+        .key("action-icon")
+        .color(p.muted)
+        .a11y_hidden();
+    row()
+        .shrink()
+        .min_w(0.0)
+        .center_y()
+        .gap(ACTION_ICON_GAP)
+        .child(glyph)
+        .child(words)
+        .children(label.map(|t| crate::activity::tag(p, &t, true)))
 }
 
 /// The label of a group with no calls and no work that runs on (`usedLabel`):
