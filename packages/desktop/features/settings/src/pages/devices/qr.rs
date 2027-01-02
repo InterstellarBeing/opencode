@@ -6,6 +6,7 @@ use qrcode::{EcLevel, QrCode, Version};
 use rune::OwnedIcon;
 
 const BORDER: usize = 4;
+const DEFAULT_RELAY_URL: &str = "wss://p2p.anoma.ly/ws";
 
 pub fn build_qr_icon(payload: &str) -> Option<OwnedIcon> {
     let code = (1..=40).find_map(|v| {
@@ -23,7 +24,7 @@ pub fn build_qr_icon(payload: &str) -> Option<OwnedIcon> {
             let x = i % width + BORDER;
             let y = i / width + BORDER;
             use std::fmt::Write as _;
-            let _ = write!(body, "M{x} {y}h1v1h-1z");
+            let _ = write!(body, "M{x} {y}h1v1h-1z").is_ok();
         }
     }
     body.push_str(r#"" fill="currentColor" shape-rendering="crispEdges"/>"#);
@@ -34,7 +35,7 @@ pub fn build_qr_icon(payload: &str) -> Option<OwnedIcon> {
     Some(OwnedIcon::from_parts(format!("devices-qr-{hash:016x}"), view, body))
 }
 
-pub fn qr_payload(code: &str, urls: &[String], hostname: Option<&str>) -> String {
+pub fn qr_payload(code: &str, urls: &[String], hostname: Option<&str>, relays: &[String]) -> String {
     let reachable: Vec<&String> = urls
         .iter()
         .filter(|u| !u.contains("127.0.0.1") && !u.contains("localhost") && !u.contains("[::1]"))
@@ -46,12 +47,25 @@ pub fn qr_payload(code: &str, urls: &[String], hostname: Option<&str>) -> String
     };
     let mut map = serde_json::Map::new();
     map.insert("code".into(), serde_json::Value::String(code.to_owned()));
-    map.insert(
-        "urls".into(),
-        serde_json::Value::Array(chosen.into_iter().map(|s| serde_json::Value::String(s.to_owned())).collect()),
-    );
+    if !chosen.is_empty() {
+        map.insert(
+            "urls".into(),
+            serde_json::Value::Array(chosen.into_iter().map(|s| serde_json::Value::String(s.to_owned())).collect()),
+        );
+    }
     if let Some(name) = hostname.filter(|s| !s.is_empty()) {
         map.insert("name".into(), serde_json::Value::String(name.to_owned()));
+    }
+    let custom_relays: Vec<&str> = relays.iter().map(|r| r.trim()).filter(|r| !r.is_empty()).collect();
+    if !custom_relays.is_empty()
+        && !(custom_relays.len() == 1 && custom_relays[0].trim_end_matches('/') == DEFAULT_RELAY_URL)
+    {
+        map.insert(
+            "relays".into(),
+            serde_json::Value::Array(
+                custom_relays.into_iter().map(|s| serde_json::Value::String(s.to_owned())).collect(),
+            ),
+        );
     }
     serde_json::Value::Object(map).to_string()
 }
